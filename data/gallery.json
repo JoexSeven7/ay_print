@@ -59,7 +59,62 @@
 			"title": "Clear Product Labels",
 			"category": "stickers",
 			"image": "images/products/stickers-transparent.svg"
+		},
+		{
+			"title": "Sales Record Book",
+			"category": "books",
+			"image": "images/products/bag12.jpg"
+		},
+		{
+			"title": "Branded Receipt Book",
+			"category": "books",
+			"image": "images/products/book3.jpg"
+		},
+		{
+			"title": "Sales Book Alternate View",
+			"category": "books",
+			"image": "images/products/book2.jpg"
+		},
+		{
+			"title": "Premium Branded Paper Bag",
+			"category": "bags",
+			"image": "images/products/bag13.jpg"
+		},
+		{
+			"title": "Branded Burgundy Paper Bag",
+			"category": "bags",
+			"image": "images/products/bag13.jpg"
+		},
+		{
+			"title": "Printed Shopping Bag",
+			"category": "bags",
+			"image": "images/products/bag15.jpg"
+		},
+		{
+			"title": "Medium Branded Paper Bag",
+			"category": "bags",
+			"image": "images/products/beg14.jpg"
+		},
+		{
+			"title": "Branded Nylon Carrier",
+			"category": "bags",
+			"image": "images/products/nylonbag1.jpg"
+		},
+		{
+			"title": "Promotional Branded Pens",
+			"category": "promotional",
+			"image": "images/products/pen1.jpg"
+		},
+		{
+			"title": "Thank-You Order Cards",
+			"category": "cards",
+			"image": "images/products/thankyoucard1.jpg"
+		},
+		{
+			"title": "Custom Invoice Booklet",
+			"category": "books",
+			"image": "images/products/book4.jpg"
 		}
 	],
-	"categories": ["all", "cards", "flyers", "brochures", "bags", "banners", "stickers"]
+	"categories": ["all", "cards", "flyers", "brochures", "bags", "banners", "stickers", "books", "promotional"]
 }
