@@ -206,6 +206,8 @@
     // can have its own title, price, description, quote button and detail URL.
     window.expandProductVariants = function (products) {
         return window.filterRealImageProducts(products).flatMap(product => {
+            // Paper-bag photos are alternate views of one product, not standalone listings.
+            if (product.slug === 'custom-paper-bags') return [product];
             if (!Array.isArray(product.variants) || product.variants.length === 0) {
                 return [product];
             }

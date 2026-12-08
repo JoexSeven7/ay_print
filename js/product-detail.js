@@ -33,7 +33,8 @@
 
 	function buildVariants(p) {
 		if (Array.isArray(p.variants) && p.variants.length > 0) {
-			return p.variants.map((v, i) => ({
+			const allowedImages = Array.isArray(p.images) && p.images.length ? p.images : null;
+			return p.variants.filter(v => !allowedImages || allowedImages.includes(v.image || p.image)).map((v, i) => ({
 				index: i,
 				name: v.name || ('Variant ' + (i + 1)),
 				image: v.image || p.image,

@@ -562,6 +562,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		link.addEventListener('click', function (e) {
 			if (this.target === '_blank' || this.hasAttribute('download')) return;
 			if (this.classList.contains('no-loader')) return;
+			if (this.matches('a[aria-label="Quote shortlist"], a[aria-label="View quote shortlist"]')) return;
 			if (this.getAttribute('href') && this.getAttribute('href').startsWith('#')) return;
 
 			e.preventDefault();
@@ -621,6 +622,131 @@ function updateQuoteCount() {
 	badges.forEach((badge) => {
 		badge.textContent = count;
 		badge.classList.toggle('hidden', count === 0);
+	});
+}
+
+let quoteDialog = null;
+
+/**
+ * Creates the shortlist dialog once and reuses it for the current page.
+ * The bookmark shortcut remains a normal products.html link when JavaScript
+ * is unavailable, while JavaScript upgrades it into an in-page dialog.
+ */
+function ensureQuoteDialog() {
+	if (quoteDialog) return quoteDialog;
+
+	quoteDialog = document.createElement('div');
+	quoteDialog.id = 'quoteDialog';
+	quoteDialog.className = 'fixed inset-0 z-50 hidden items-center justify-center p-4';
+	quoteDialog.setAttribute('role', 'dialog');
+	quoteDialog.setAttribute('aria-modal', 'true');
+	quoteDialog.setAttribute('aria-labelledby', 'quoteDialogTitle');
+	quoteDialog.innerHTML = `
+		<div class="absolute inset-0 bg-black/50" data-quote-dialog-close></div>
+		<div class="relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+			<div class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+				<div>
+					<p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Your shortlist</p>
+					<h2 id="quoteDialogTitle" class="mt-1 text-xl font-bold text-primary">Selected products</h2>
+				</div>
+				<button type="button" class="rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-primary" aria-label="Close selected products" data-quote-dialog-close>
+					<i class="fas fa-times" aria-hidden="true"></i>
+				</button>
+			</div>
+			<div class="overflow-y-auto px-6 py-5" data-quote-dialog-body></div>
+			<div class="flex flex-wrap justify-end gap-3 border-t border-gray-200 px-6 py-4">
+				<a href="products.html" class="rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary transition hover:bg-gray-50">Browse products</a>
+				<a href="contact.html" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary">Request a quote</a>
+			</div>
+		</div>`;
+
+	document.body.appendChild(quoteDialog);
+	quoteDialog.addEventListener('click', (event) => {
+		if (event.target.closest('[data-quote-dialog-close]')) {
+			closeQuoteDialog();
+			return;
+		}
+
+		const removeButton = event.target.closest('[data-quote-remove]');
+		if (removeButton) {
+			toggleQuote(removeButton.dataset.id, removeButton.dataset.variant || null);
+			openQuoteDialog();
+		}
+	});
+
+	return quoteDialog;
+}
+
+function closeQuoteDialog() {
+	if (!quoteDialog) return;
+	quoteDialog.classList.add('hidden');
+	quoteDialog.classList.remove('flex');
+	document.body.classList.remove('overflow-hidden');
+}
+
+async function openQuoteDialog() {
+	const dialog = ensureQuoteDialog();
+	const body = dialog.querySelector('[data-quote-dialog-body]');
+	const selected = getQuote();
+
+	dialog.classList.remove('hidden');
+	dialog.classList.add('flex');
+	document.body.classList.add('overflow-hidden');
+
+	if (!selected.length) {
+		body.innerHTML = '<div class="rounded-xl bg-gray-50 px-5 py-8 text-center"><i class="far fa-bookmark mb-3 text-2xl text-gray-400" aria-hidden="true"></i><p class="font-semibold text-primary">No products selected yet.</p><p class="mt-1 text-sm text-gray-600">Use the bookmark icon on a product to save it here.</p></div>';
+		return;
+	}
+
+	body.innerHTML = '<p class="py-8 text-center text-sm text-gray-600">Loading your selected products...</p>';
+
+	try {
+		let catalog = productsData;
+		if (!catalog.length) {
+			const response = await fetch(window.APP_CONFIG.paths.productsData);
+			if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+			const data = await response.json();
+			catalog = window.expandProductVariants(data.products);
+		}
+
+		const items = selected.map((entry) => {
+			const product = catalog.find((candidate) => String(candidate.id) === entry.productId);
+			return product ? { product, entry } : null;
+		}).filter(Boolean);
+
+		if (!items.length) {
+			body.innerHTML = '<div class="rounded-xl bg-gray-50 px-5 py-8 text-center"><p class="font-semibold text-primary">Your saved products are no longer available.</p><p class="mt-1 text-sm text-gray-600">Please browse the products again and select what you need.</p></div>';
+			return;
+		}
+
+		body.innerHTML = `<div class="space-y-3">${items.map(({ product, entry }) => `
+			<div class="flex gap-4 rounded-xl border border-gray-200 p-3">
+				<img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.title)}" class="h-20 w-20 shrink-0 rounded-lg object-cover" onerror="this.style.display='none'">
+				<div class="min-w-0 flex-1">
+					<p class="font-semibold text-primary">${escapeHtml(product.title)}</p>
+					${entry.variant ? `<p class="mt-1 text-xs text-gray-500">${escapeHtml(entry.variant)}</p>` : ''}
+					<p class="mt-1 text-sm font-semibold text-secondary">${escapeHtml(product.priceDisplay || 'Quote on request')}</p>
+					<div class="mt-2 flex flex-wrap gap-3 text-sm">
+						<a href="product-detail.html?id=${encodeURIComponent(product.id)}" class="font-semibold text-primary underline underline-offset-2">View full details</a>
+						<button type="button" class="font-semibold text-red-600" data-quote-remove data-id="${escapeAttr(String(product.id))}"${entry.variant ? ` data-variant="${escapeAttr(entry.variant)}"` : ''}>Remove</button>
+					</div>
+				</div>
+			</div>`).join('')}</div>`;
+	} catch (error) {
+		console.error('Error loading selected products:', error);
+		body.innerHTML = '<p class="py-8 text-center text-sm text-red-600">We could not load your selected products. Please try again.</p>';
+	}
+}
+
+function initQuoteShortcut() {
+	document.querySelectorAll('a[aria-label="Quote shortlist"], a[aria-label="View quote shortlist"]').forEach((shortcut) => {
+		shortcut.addEventListener('click', (event) => {
+			event.preventDefault();
+			openQuoteDialog();
+		});
+	});
+	document.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape') closeQuoteDialog();
 	});
 }
 
@@ -1003,6 +1129,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 	updateQuoteCount();
 	attachQuoteListeners();
 	syncQuoteButtons();
+	initQuoteShortcut();
 
 	initNavbar();
 	initCounters();
