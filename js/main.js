@@ -618,7 +618,7 @@ function isQuoteSelected(id, variant = null) {
  */
 function updateQuoteCount() {
 	const count = getQuote().length;
-	const badges = document.querySelectorAll('#quoteCount');
+	const badges = document.querySelectorAll('#quoteCount, [data-quote-count]');
 	badges.forEach((badge) => {
 		badge.textContent = count;
 		badge.classList.toggle('hidden', count === 0);
@@ -688,6 +688,7 @@ async function openQuoteDialog() {
 	const dialog = ensureQuoteDialog();
 	const body = dialog.querySelector('[data-quote-dialog-body]');
 	const selected = getQuote();
+	document.getElementById('mobileMenu')?.classList.add('hidden');
 
 	dialog.classList.remove('hidden');
 	dialog.classList.add('flex');
@@ -739,6 +740,23 @@ async function openQuoteDialog() {
 }
 
 function initQuoteShortcut() {
+	const mobileMenu = document.getElementById('mobileMenu');
+	if (mobileMenu) {
+		const mobileListLink = [...mobileMenu.querySelectorAll('a')].find((link) => link.textContent.trim() === 'My Quote List');
+		if (mobileListLink) mobileListLink.setAttribute('aria-label', 'Quote shortlist');
+	}
+
+	const mobileToggle = document.getElementById('navToggle');
+	if (mobileToggle && !document.querySelector('[data-mobile-quote-shortcut]')) {
+		const shortcut = document.createElement('a');
+		shortcut.href = 'products.html';
+		shortcut.setAttribute('aria-label', 'Quote shortlist');
+		shortcut.setAttribute('data-mobile-quote-shortcut', '');
+		shortcut.className = 'md:hidden relative rounded-lg p-2 text-primary hover:bg-gray-100';
+		shortcut.innerHTML = '<i class="far fa-bookmark text-xl" aria-hidden="true"></i><span data-quote-count class="absolute -top-0.5 -right-0.5 inline-flex hidden h-4 w-4 items-center justify-center rounded-full bg-secondary text-[10px] text-white">0</span>';
+		mobileToggle.before(shortcut);
+	}
+
 	document.querySelectorAll('a[aria-label="Quote shortlist"], a[aria-label="View quote shortlist"]').forEach((shortcut) => {
 		shortcut.addEventListener('click', (event) => {
 			event.preventDefault();
